@@ -360,7 +360,8 @@ function analyzeText(rawText, domain = '') {
         cliches: 0,
         lexical: 0,
         structure: 0,
-        formality: 0
+        formality: 0,
+        openers: 0
       }
     };
   }
@@ -438,7 +439,8 @@ function analyzeText(rawText, domain = '') {
       cliches: Math.round(cliches.score * 100),
       lexical: Math.round(lexical.score * 100),
       structure: Math.round(structure.score * 100),
-      formality: Math.round(formality.score * 100)
+      formality: Math.round(formality.score * 100),
+      openers: Math.round(openers.score * 100)
     },
     details: {
       burstinessStdev: burstiness.stdev,

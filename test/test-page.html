@@ -228,6 +228,11 @@
             <div class="b-track"><span id="barStructure" style="width: 12%;"></span></div>
             <span class="b-val" id="valStructure">12%</span>
           </div>
+          <div class="b-row">
+            <span class="b-name">Openers</span>
+            <div class="b-track"><span id="barOpeners" style="width: 0%;"></span></div>
+            <span class="b-val" id="valOpeners">0%</span>
+          </div>
         </div>
 
         <div class="ph-footer">
@@ -332,6 +337,8 @@
       const valFormality = document.getElementById('valFormality');
       const barStructure = document.getElementById('barStructure');
       const valStructure = document.getElementById('valStructure');
+      const barOpeners = document.getElementById('barOpeners');
+      const valOpeners = document.getElementById('valOpeners');
 
       const score = data.score;
       const category = data.category;
@@ -374,6 +381,8 @@
 
       barStructure.style.width = `${bd.structure}%`;
       valStructure.textContent = `${bd.structure}%`;
+      barOpeners.style.width = `${bd.openers}%`;
+      valOpeners.textContent = `${bd.openers}%`;
     }
 
     // Initialize

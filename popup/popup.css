@@ -404,3 +404,10 @@ textarea#customTextInput:focus {
   text-align: center;
   letter-spacing: 0.02em;
 }
+
+.popup-shell.unavailable :is(.spectrum, .divider, .breakdown) {
+  display: none;
+}
+.popup-shell.unavailable .verdict {
+  color: #666;
+}

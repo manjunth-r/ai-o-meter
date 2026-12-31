@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <div class="popup-shell" id="popupShell" style="--accent: #2E9E5B; --accent-bg: #E4F5EA;">
+  <div class="popup-shell unavailable" id="popupShell" style="--accent: #2E9E5B; --accent-bg: #E4F5EA;">
     <!-- Top Bar -->
     <div class="ph-top">
       <div class="ph-domain-group">
@@ -51,7 +51,7 @@
     <div class="spectrum">
       <div class="icon-row">
         <!-- Human Slot -->
-        <div class="icon-slot active" id="slotHuman" data-slot="human">
+        <div class="icon-slot" id="slotHuman" data-slot="human">
           <div class="icon-circle">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="8" r="4"/>
@@ -95,13 +95,8 @@
     </div>
 
     <!-- Verdict -->
-    <div class="verdict" id="verdictText">
-      Likely <span class="pct" id="verdictHighlight">human-written</span>
-      <span class="score-pill" id="scorePill">12%</span>
-    </div>
-    <div class="subverdict" id="subverdictText">
-      Uneven rhythm, natural conversational tone, frequent contractions.
-    </div>
+    <div class="verdict" id="verdictText"></div>
+    <div class="subverdict" id="subverdictText"></div>
 
     <div class="divider"></div>
 
@@ -131,6 +126,11 @@
         <span class="b-name">Structure</span>
         <div class="b-track"><span id="barStructure" style="width: 12%;"></span></div>
         <span class="b-val" id="valStructure">12%</span>
+      </div>
+      <div class="b-row">
+        <span class="b-name">Openers</span>
+        <div class="b-track"><span id="barOpeners" style="width: 0%;"></span></div>
+        <span class="b-val" id="valOpeners">0%</span>
       </div>
     </div>
 

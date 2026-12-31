@@ -21,7 +21,8 @@ Additionally, modern enterprises are poised to revolutionize customer engagement
 In conclusion, navigating the complexities of the modern technological era requires an unwavering commitment to continuous advancement. Embracing this revolutionary journey is of paramount importance for long-term strategic success.`
 };
 
-let currentLiveData = null;
+let liveTabId = null;
+let requestId = 0;
 
 // DOM Elements
 const popupShell = document.getElementById('popupShell');
@@ -41,8 +42,6 @@ const trackFill = document.getElementById('trackFill');
 const trackDot = document.getElementById('trackDot');
 
 const verdictText = document.getElementById('verdictText');
-const verdictHighlight = document.getElementById('verdictHighlight');
-const scorePill = document.getElementById('scorePill');
 const subverdictText = document.getElementById('subverdictText');
 
 const barBurstiness = document.getElementById('barBurstiness');
@@ -55,12 +54,23 @@ const barFormality = document.getElementById('barFormality');
 const valFormality = document.getElementById('valFormality');
 const barStructure = document.getElementById('barStructure');
 const valStructure = document.getElementById('valStructure');
+const barOpeners = document.getElementById('barOpeners');
+const valOpeners = document.getElementById('valOpeners');
 
 /**
  * Updates all visual elements with the analysis result.
  */
 function renderAnalysis(data) {
-  if (!data) return;
+  popupShell.classList.toggle('unavailable', !data || data.wordCount < 20);
+  if (!data || data.wordCount < 20) {
+    for (const slot of [slotHuman, slotMixed, slotRobot]) slot.classList.remove('active');
+    domainText.textContent = data?.domain || 'Current Page';
+    domainText.title = domainText.textContent;
+    wordsText.textContent = data ? `${data.wordCount} words` : '';
+    verdictText.textContent = data ? 'Insufficient text to analyze.' : 'Unable to analyze this page.';
+    subverdictText.textContent = data ? 'At least 20 words are required.' : 'Try Rescan or evaluate custom text.';
+    return;
+  }
 
   const score = Math.max(0, Math.min(100, data.score || 0));
   const category = data.category || 'human';
@@ -98,7 +108,7 @@ function renderAnalysis(data) {
   subverdictText.textContent = data.subverdict || '';
 
   // Update Breakdown Bars
-  const breakdown = data.breakdown || { burstiness: 0, cliches: 0, lexical: 0, formality: 0, structure: 0 };
+  const breakdown = data.breakdown || { burstiness: 0, cliches: 0, lexical: 0, formality: 0, structure: 0, openers: 0 };
 
   barBurstiness.style.width = `${breakdown.burstiness}%`;
   valBurstiness.textContent = `${breakdown.burstiness}%`;
@@ -114,12 +124,19 @@ function renderAnalysis(data) {
 
   barStructure.style.width = `${breakdown.structure}%`;
   valStructure.textContent = `${breakdown.structure}%`;
+  barOpeners.style.width = `${breakdown.openers ?? 0}%`;
+  valOpeners.textContent = `${breakdown.openers ?? 0}%`;
 }
 
 /**
  * Fetches page analysis from current active tab.
  */
-async function loadActiveTabAnalysis() {
+async function loadActiveTabAnalysis(force = false) {
+  const id = ++requestId;
+  liveTabId = null;
+  popupShell.classList.add('unavailable');
+  verdictText.textContent = '';
+  subverdictText.textContent = '';
   domainText.textContent = 'Scanning...';
   wordsText.textContent = '...';
 
@@ -127,14 +144,14 @@ async function loadActiveTabAnalysis() {
     if (typeof chrome === 'undefined' || !chrome.tabs) {
       // Fallback for standalone preview
       const demoResult = analyzeText(SAMPLE_TEXTS.human, 'journal.samwrites.dev');
-      currentLiveData = demoResult;
       renderAnalysis(demoResult);
       return;
     }
 
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (id !== requestId) return;
     if (!tab || !tab.id) {
-      fallbackToSample('No active tab detected');
+      renderAnalysis(null);
       return;
     }
 
@@ -150,18 +167,18 @@ async function loadActiveTabAnalysis() {
 
     // Check if this is a chrome:// or edge:// internal page
     if (tab.url && (tab.url.startsWith('chrome://') || tab.url.startsWith('edge://') || tab.url.startsWith('chrome-extension://'))) {
+      renderAnalysis(null);
       domainText.textContent = urlDomain || 'Browser Internal';
-      wordsText.textContent = 'N/A';
-      subverdictText.textContent = 'Browser internal pages cannot be analyzed. Open an article or try manual text analysis.';
       manualDrawer.classList.add('open');
       return;
     }
 
+    liveTabId = tab.id;
     // Try messaging the content script
     try {
-      const response = await chrome.tabs.sendMessage(tab.id, { type: 'GET_PAGE_ANALYSIS' });
-      if (response && response.result) {
-        currentLiveData = response.result;
+      const response = await chrome.tabs.sendMessage(tab.id, { type: force ? 'RESCAN_PAGE' : 'GET_PAGE_ANALYSIS' });
+      if (id !== requestId) return;
+      if (response) {
         renderAnalysis(response.result);
         return;
       }
@@ -169,6 +186,9 @@ async function loadActiveTabAnalysis() {
       // Content script may not be injected yet, attempt programmatic evaluation
     }
 
+    if (id !== requestId) return;
+    // Without a content script the popup must also update or clear the badge.
+    let analysis = null;
     // Programmatic script injection fallback
     try {
       const results = await chrome.scripting.executeScript({
@@ -182,31 +202,39 @@ async function loadActiveTabAnalysis() {
         }
       });
 
-      if (results && results[0] && results[0].result) {
+      if (id !== requestId) return;
+      if (typeof results?.[0]?.result === 'string') {
         const pageText = results[0].result;
-        const analysis = analyzeText(pageText, urlDomain);
-        currentLiveData = analysis;
-        renderAnalysis(analysis);
-        return;
+        analysis = analyzeText(pageText, urlDomain);
       }
     } catch (scriptErr) {
       console.warn('Script injection failed:', scriptErr);
     }
 
-    // If still no result, render empty guidance
-    domainText.textContent = urlDomain || 'Webpage';
-    wordsText.textContent = '0 words';
-    subverdictText.textContent = 'Could not extract article text from this page. Try clicking Rescan or evaluate custom text.';
+    if (id !== requestId) return;
+    renderAnalysis(analysis);
+    chrome.runtime.sendMessage({ type: 'PAGE_ANALYZED', tabId: tab.id, result: analysis }).catch(() => {});
   } catch (err) {
     console.error('Error in loadActiveTabAnalysis:', err);
-    fallbackToSample('Error loading tab');
+    if (id === requestId) renderAnalysis(null);
   }
 }
 
-function fallbackToSample(reason) {
-  domainText.textContent = 'sample-demo';
-  const defaultSample = analyzeText(SAMPLE_TEXTS.human, 'journal.samwrites.dev');
-  renderAnalysis(defaultSample);
+// Keep an open popup in sync without overwriting explicit manual results.
+if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
+  chrome.runtime.onMessage.addListener((message, sender) => {
+    if (liveTabId === null || sender.tab?.id !== liveTabId || message.type !== 'PAGE_ANALYZED') return;
+    if (sender.documentLifecycle && sender.documentLifecycle !== 'active') return;
+    if (sender.url && sender.tab.url && sender.url !== sender.tab.url) return;
+    ++requestId;
+    renderAnalysis(message.result);
+  });
+}
+
+function renderManual(result) {
+  liveTabId = null;
+  ++requestId;
+  renderAnalysis(result);
 }
 
 // Event Listeners
@@ -214,15 +242,7 @@ btnRescan.addEventListener('click', async () => {
   btnRescan.style.transform = 'rotate(180deg)';
   setTimeout(() => { btnRescan.style.transform = 'none'; }, 300);
 
-  try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (tab && tab.id) {
-      await chrome.tabs.sendMessage(tab.id, { type: 'RESCAN_PAGE' });
-    }
-  } catch (e) {
-    // Ignore error
-  }
-  await loadActiveTabAnalysis();
+  await loadActiveTabAnalysis(true);
 });
 
 btnToggleManual.addEventListener('click', () => {
@@ -242,27 +262,19 @@ document.querySelectorAll('.preset-btn').forEach(btn => {
         robot: 'techinsights-daily.com'
       };
       const result = analyzeText(text, domains[sampleKey] || 'sample.dev');
-      renderAnalysis(result);
+      renderManual(result);
     }
   });
 });
 
 btnAnalyzeCustom.addEventListener('click', () => {
   const text = customTextInput.value.trim();
-  if (text.length > 0) {
-    const result = analyzeText(text, 'custom-input');
-    renderAnalysis(result);
-  }
+  renderManual(analyzeText(text, 'custom-input'));
 });
 
 btnRestoreLive.addEventListener('click', () => {
-  if (currentLiveData) {
-    renderAnalysis(currentLiveData);
-    manualDrawer.classList.remove('open');
-  } else {
-    loadActiveTabAnalysis();
-    manualDrawer.classList.remove('open');
-  }
+  manualDrawer.classList.remove('open');
+  loadActiveTabAnalysis(true);
 });
 
 // Slot interactive preview
@@ -277,7 +289,7 @@ btnRestoreLive.addEventListener('click', () => {
         robot: 'techinsights-daily.com'
       };
       const result = analyzeText(sample, domains[slotType]);
-      renderAnalysis(result);
+      renderManual(result);
     }
   });
 });

@@ -65,6 +65,12 @@ console.log(`Breakdown:`, robotRes.breakdown);
 console.log(`Details:`, robotRes.details);
 console.log('----------------------------------------------\n');
 
+// Preserve the original scores while exposing the existing sixth signal.
+const assert = require('node:assert/strict');
+const fixtures = [humanRes, mixedRes, robotRes];
+assert.deepEqual(fixtures.map(r => r.score), [8, 62, 80]);
+assert.deepEqual(fixtures.map(r => r.breakdown.openers), [0, 75, 96]);
+
 // Assertions
 let allPassed = true;
 

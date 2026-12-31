@@ -5,18 +5,16 @@
 
 (() => {
   let cachedResult = null;
+  let cachedUrl;
   let scanTimeout = null;
 
   function runAnalysis() {
     try {
       const pageData = extractPageContent(document);
-      if (!pageData.text || pageData.text.length < 50) {
-        return null;
-      }
-
       const result = analyzeText(pageData.text, pageData.domain);
       result.pageTitle = pageData.title;
-      cachedResult = result;
+      cachedResult = result.wordCount >= 20 ? result : null;
+      cachedUrl = location.href;
 
       // Notify background service worker to update badge
       chrome.runtime.sendMessage({
@@ -28,6 +26,8 @@
 
       return result;
     } catch (err) {
+      cachedResult = null;
+      chrome.runtime.sendMessage({ type: 'PAGE_ANALYZED', result: null }).catch(() => {});
       console.error('AI-o-Meter scan error:', err);
       return null;
     }
@@ -42,15 +42,21 @@
     });
   }
 
+  // A restored document may retain its old content-script cache.
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) runAnalysis();
+  });
+
   // Listen for messages from popup or background
   chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     if (request.type === 'GET_PAGE_ANALYSIS') {
-      const result = cachedResult || runAnalysis();
+      const result = (cachedUrl === location.href && cachedResult) || runAnalysis();
       sendResponse({ result });
       return false;
     }
 
     if (request.type === 'RESCAN_PAGE') {
+      if (request.url && request.url !== location.href) return false;
       const result = runAnalysis();
       sendResponse({ result });
       return false;
@@ -59,6 +65,7 @@
 
   // Observe significant DOM changes with debounce for SPAs
   const observer = new MutationObserver(() => {
+    cachedResult = null;
     if (scanTimeout) clearTimeout(scanTimeout);
     scanTimeout = setTimeout(() => {
       runAnalysis();
@@ -66,6 +73,6 @@
   });
 
   if (document.body) {
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(document.body, { childList: true, characterData: true, subtree: true });
   }
 })();

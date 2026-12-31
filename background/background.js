@@ -10,39 +10,51 @@ const BADGE_COLORS = {
   robot: '#C2482C'   // Coral/Red
 };
 
+// Keep async badge and storage writes in scan order for each tab.
+const pending = new Map();
+function updateTab(tabId, result) {
+  const next = (pending.get(tabId) || Promise.resolve()).then(async () => {
+    if (!result || result.wordCount < 20) {
+      await Promise.all([
+        chrome.storage.session.remove(`tab_${tabId}`),
+        chrome.action.setBadgeText({ tabId, text: '' })
+      ]);
+      return;
+    }
+    await chrome.storage.session.set({ [`tab_${tabId}`]: result });
+    await chrome.action.setBadgeText({ tabId, text: `${result.score}%` });
+    await chrome.action.setBadgeBackgroundColor({ tabId, color: BADGE_COLORS[result.category] || '#777777' });
+    await chrome.action.setBadgeTextColor({ tabId, color: '#FFFFFF' });
+  }).catch(err => console.error('Error updating badge:', err)).finally(() => {
+    if (pending.get(tabId) === next) pending.delete(tabId);
+  });
+  pending.set(tabId, next);
+  return next;
+}
+
+chrome.tabs.onUpdated.addListener((tabId, change) => {
+  if (change.status === 'loading' || change.url) updateTab(tabId, null);
+  if (change.url) {
+    chrome.tabs.sendMessage(tabId, { type: 'RESCAN_PAGE', url: change.url }).catch(() => {});
+  }
+});
+
 // Listen for messages from content scripts or popup
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.type === 'PAGE_ANALYZED') {
     const tabId = sender.tab ? sender.tab.id : message.tabId;
     const { result } = message;
 
-    if (tabId && result) {
-      (async () => {
-        try {
-          // Store latest result for tab in session storage
-          await chrome.storage.session.set({
-            [`tab_${tabId}`]: result
-          });
-
-          // Update toolbar badge
-          const badgeText = `${result.score}%`;
-          const badgeColor = BADGE_COLORS[result.category] || '#777777';
-
-          await chrome.action.setBadgeText({ tabId, text: badgeText });
-          await chrome.action.setBadgeBackgroundColor({ tabId, color: badgeColor });
-          await chrome.action.setBadgeTextColor({ tabId, color: '#FFFFFF' });
-        } catch (err) {
-          console.error('Error updating badge:', err);
-        }
-      })();
-    }
-    sendResponse({ success: true });
+    if (tabId == null || (sender.documentLifecycle && sender.documentLifecycle !== 'active') ||
+        (sender.url && sender.tab?.url && sender.url !== sender.tab.url)) return;
+    updateTab(tabId, result).then(() => sendResponse({ success: true }));
     return true;
   }
 
   if (message.type === 'GET_TAB_SCORE') {
     (async () => {
       try {
+        await pending.get(message.tabId);
         const key = `tab_${message.tabId}`;
         const stored = await chrome.storage.session.get(key);
         sendResponse({ result: stored[key] || null });
@@ -57,6 +69,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 // Clean up stored tab data when tab is closed
 chrome.tabs.onRemoved.addListener(async (tabId) => {
   try {
+    await pending.get(tabId);
     await chrome.storage.session.remove(`tab_${tabId}`);
   } catch (e) {
     // Ignore cleanup errors
