@@ -188,6 +188,9 @@ async function loadActiveTabAnalysis(force = false) {
 
     if (id !== requestId) return;
     // Without a content script the popup must also update or clear the badge.
+    const scanId = crypto.randomUUID();
+    await chrome.runtime.sendMessage({ type: 'BEGIN_FALLBACK', tabId: tab.id, scanId });
+    if (id !== requestId) return;
     let analysis = null;
     // Programmatic script injection fallback
     try {
@@ -212,8 +215,10 @@ async function loadActiveTabAnalysis(force = false) {
     }
 
     if (id !== requestId) return;
-    renderAnalysis(analysis);
-    chrome.runtime.sendMessage({ type: 'PAGE_ANALYZED', tabId: tab.id, result: analysis }).catch(() => {});
+    const reply = await chrome.runtime.sendMessage({
+      type: 'PAGE_ANALYZED', tabId: tab.id, scanId, result: analysis
+    });
+    if (id === requestId) renderAnalysis(reply?.success ? analysis : null);
   } catch (err) {
     console.error('Error in loadActiveTabAnalysis:', err);
     if (id === requestId) renderAnalysis(null);
@@ -222,6 +227,12 @@ async function loadActiveTabAnalysis(force = false) {
 
 // Keep an open popup in sync without overwriting explicit manual results.
 if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
+  chrome.tabs?.onUpdated?.addListener((tabId, change) => {
+    if (tabId !== liveTabId || (change.status !== 'loading' && !change.url)) return;
+    ++requestId;
+    renderAnalysis(null);
+  });
+
   chrome.runtime.onMessage.addListener((message, sender) => {
     if (liveTabId === null || sender.tab?.id !== liveTabId || message.type !== 'PAGE_ANALYZED') return;
     if (sender.documentLifecycle && sender.documentLifecycle !== 'active') return;

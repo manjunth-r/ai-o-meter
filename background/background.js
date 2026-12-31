@@ -12,7 +12,11 @@ const BADGE_COLORS = {
 
 // Keep async badge and storage writes in scan order for each tab.
 const pending = new Map();
+// A popup has no sender.tab. Only accept its most recent fallback before
+// navigation or a newer content scan invalidates it, even on same-URL reloads.
+const fallbackScans = new Map();
 function updateTab(tabId, result) {
+  fallbackScans.delete(tabId);
   const next = (pending.get(tabId) || Promise.resolve()).then(async () => {
     if (!result || result.wordCount < 20) {
       await Promise.all([
@@ -41,12 +45,22 @@ chrome.tabs.onUpdated.addListener((tabId, change) => {
 
 // Listen for messages from content scripts or popup
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message.type === 'BEGIN_FALLBACK' && !sender.tab) {
+    fallbackScans.set(message.tabId, message.scanId);
+    sendResponse({ success: true });
+    return;
+  }
+
   if (message.type === 'PAGE_ANALYZED') {
     const tabId = sender.tab ? sender.tab.id : message.tabId;
     const { result } = message;
 
     if (tabId == null || (sender.documentLifecycle && sender.documentLifecycle !== 'active') ||
         (sender.url && sender.tab?.url && sender.url !== sender.tab.url)) return;
+    if (!sender.tab && (!message.scanId || fallbackScans.get(tabId) !== message.scanId)) {
+      sendResponse({ success: false });
+      return;
+    }
     updateTab(tabId, result).then(() => sendResponse({ success: true }));
     return true;
   }
@@ -68,6 +82,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
 // Clean up stored tab data when tab is closed
 chrome.tabs.onRemoved.addListener(async (tabId) => {
+  fallbackScans.delete(tabId);
   try {
     await pending.get(tabId);
     await chrome.storage.session.remove(`tab_${tabId}`);

@@ -69,6 +69,28 @@ async function verify() {
   await flush();
   assert.equal(badge, '');
   assert.equal(stored, undefined);
+  // Popup fallback replies can arrive after navigation or a newer scan.
+  const popup = message => new Promise(resolve => receive({ tabId: 1, ...message }, {}, resolve));
+  const begin = scanId => popup({ type: 'BEGIN_FALLBACK', scanId });
+  const finish = scanId => popup({ type: 'PAGE_ANALYZED', scanId, result: valid });
+  await begin('old');
+  navigate(1, { status: 'loading' }); // same URL
+  assert.equal((await finish('old')).success, false);
+  await flush();
+  assert.equal(badge, '');
+  assert.equal(stored, undefined);
+  await begin('first');
+  await begin('second');
+  assert.equal((await finish('first')).success, false);
+  assert.equal((await finish('second')).success, true);
+  assert.equal(stored.wordCount, 20);
+  assert.equal((await finish('second')).success, false);
+  await begin('superseded');
+  request({ type: 'RESCAN_PAGE' }, {}, () => {});
+  assert.equal((await finish('superseded')).success, false);
+  await flush();
+  assert.equal(stored.wordCount, 50);
+  console.log('PASS: fallback invalidation, supersession and one-time delivery');
   console.log('PASS: short content, queued updates and navigation clear stale results');
 }
 verify().catch(error => { console.error(error); process.exitCode = 1; });
