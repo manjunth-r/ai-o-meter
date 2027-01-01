@@ -26,6 +26,29 @@ html = re.sub(r'<script src="([^"]+)"></script>',
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
+    # Simulate the initial measurement Chrome uses to size its action popup.
+    for scale in (1, 2):
+        probe = browser.new_page(viewport={"width": 164, "height": 600},
+                                 device_scale_factor=scale)
+        probe.set_content(html)
+        for state in ("renderAnalysis(null)", "renderAnalysis(null, 'loading')",
+                      "renderAnalysis(null, 'blocked')", "renderAnalysis(analyzeText('short'))",
+                      "renderAnalysis(analyzeText(SAMPLE_TEXTS.mixed))", "edit()"):
+            probe.set_viewport_size({"width": 164, "height": 600})
+            probe.evaluate(state)
+            width = probe.evaluate("document.documentElement.scrollWidth")
+            assert width == 376, (scale, state, width)
+            probe.set_viewport_size({"width": width, "height": 600})
+            assert probe.evaluate("document.documentElement.scrollWidth === innerWidth")
+            assert probe.locator("main").bounding_box()["height"] <= 600
+            for selector in ("header strong", "#mode", "footer"):
+                assert probe.locator(selector).evaluate("""element => {
+                    const range = document.createRange();
+                    range.selectNodeContents(element.lastChild);
+                    return range.getClientRects().length === 1;
+                }"""), (scale, state, selector)
+        probe.close()
+    print("PASS: popup width and single-line labels at 1x and 2x")
     page = browser.new_page(viewport={"width": 376, "height": 600})
     page.set_default_timeout(2500)
     errors, requests = [], []
