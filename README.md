@@ -21,18 +21,18 @@
 
 Readers currently have no fast, in-context way to gauge how much of a webpage's text is likely AI-generated. Existing tools require copy-pasting text into third-party sites, break reading flow, send data to remote servers, and are opaque about *why* a score was given.
 
-**AI-o-Meter** is a lightweight Manifest V3 Chrome extension that scores webpage text in real-time, **entirely client-side**, with an intuitive **Icon Spectrum** (Human · Mixed · Robot) and a transparent 6-signal breakdown.
+AI-o-Meter checks writing patterns locally. Its 0–100 score cannot establish authorship or the probability that AI wrote a passage.
 
 ---
 
 ## ✨ Features
 
-- **🎯 Instant Icon Spectrum:** Three anchor states (**Human**, **Mixed**, **Robot**) that illuminate and scale dynamically with a smooth slider dot indicating the exact score.
+- **Spectrum × Fingerprint** shows sentence length through waveform height and the overall score through color and a marker. Long pages use up to 15 sampled sentences.
 - **🔍 6 Transparent Heuristic Signals:** No black-box single number — inspect the exact breakdown of what contributed to the score.
-- **🏷️ Real-Time Toolbar Badge:** Dynamic score percentage and badge color (`#2E9E5B` Green, `#D89A2C` Amber, `#C2482C` Coral) right in your browser toolbar.
+- **Toolbar badge** shows the score on a 0–100 scale. Open the popup to inspect all six signals and their weights.
 - **🔒 100% Client-Side & Private:** Zero network requests, zero telemetry, zero model downloads. Text never leaves your device.
 - **⚡ Sub-50ms Execution:** Pure, optimized JavaScript heuristics that scan typical 1,500-word articles in milliseconds.
-- **🧪 Interactive Playground:** Test custom text or benchmark presets directly in the popup or standalone test harness.
+- **Paste text** checks at least 20 words. Try any example and choose **Return to my text** to resume your draft. Closing the popup discards the draft.
 
 ---
 
@@ -94,7 +94,7 @@ Open `http://localhost:3456/test/test-page.html` in your browser to test live DO
 ```
 ai-o-meter/
 ├── manifest.json              # Manifest V3 configuration
-├── icons/                     # 16px, 48px, 128px PNG extension icons
+├── icons/                     # AI Level SVG and PNG icons
 ├── src/
 │   ├── cliches.js             # Curated dictionary of 180+ LLM phrases & buzzwords
 │   ├── analyzer.js            # Core heuristic detection engine & scoring formula
@@ -104,7 +104,7 @@ ai-o-meter/
 ├── background/
 │   └── background.js          # Service worker: manages toolbar badge text and colors
 ├── popup/
-│   ├── popup.html             # Icon Spectrum popup UI (340px width)
+│   ├── popup.html             # Spectrum × Fingerprint popup (376px)
 │   ├── popup.css              # Custom styling with Space Grotesk & Inter typography
 │   └── popup.js               # Popup controller & manual evaluation drawer
 ├── test/
@@ -123,3 +123,9 @@ ai-o-meter/
 ## 📄 License
 
 MIT License. Free for open-source and personal use.
+
+### Popup regression checks
+
+Run `node test/test-analyzer.js` and `node test/test-tab-state.js`. With Python Playwright and Chromium installed, run `python test/test-popup.py` for keyboard, navigation and draft handling checks using simulated Chrome tab events. The older store and demo fixtures use their own legacy stylesheet.
+
+To regenerate the toolbar images from `icons/mark.svg`, install the development dependency with `npm install --no-save --package-lock=false @resvg/resvg-js@2.6.2` and run `node scripts/generate-icons.js`. The distributed extension needs no npm packages.

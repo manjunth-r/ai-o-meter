@@ -47,7 +47,7 @@ function scan() {
 async function verify() {
   const valid = scan();
   await flush();
-  assert.equal(badge, valid.score + '%');
+  assert.equal(badge, String(valid.score));
   assert.equal(stored.wordCount, 20);
   for (const short of ['', 'word '.repeat(19)]) {
     text = 'word '.repeat(20);

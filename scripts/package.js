@@ -34,6 +34,8 @@ fs.mkdirSync(BUILD_STAGING_DIR, { recursive: true });
 // Production files to include
 const PRODUCTION_FILES = [
   'manifest.json',
+  'icons/mark.svg',
+  'icons/icon-32.png',
   'icons/icon-16.png',
   'icons/icon-48.png',
   'icons/icon-128.png',
@@ -77,10 +79,11 @@ if (fs.existsSync(zipFilePath)) {
   fs.unlinkSync(zipFilePath);
 }
 
-// Compress staging directory into ZIP using powershell Compress-Archive
+// Compress only the validated files in staging.
 try {
   const psCommand = `powershell -NoProfile -Command "Compress-Archive -Path '${BUILD_STAGING_DIR}/*' -DestinationPath '${zipFilePath}' -Force"`;
-  execSync(psCommand, { stdio: 'inherit' });
+  if (process.platform === 'win32') execSync(psCommand, { stdio: 'inherit' });
+  else require('child_process').execFileSync('zip', ['-qr', zipFilePath, '.'], { cwd: BUILD_STAGING_DIR });
 
   // Clean staging
   fs.rmSync(BUILD_STAGING_DIR, { recursive: true, force: true });

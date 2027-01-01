@@ -1,9 +1,3 @@
-/**
- * AI-o-Meter Popup Controller
- * Renders the Icon Spectrum UI and manages active tab communication and manual testing.
- */
-
-// Sample texts for instant demo testing
 const SAMPLE_TEXTS = {
   human: `Hey everyone! So yesterday I was debugging this weird memory leak in our WebSocket service and honestly, it took me like 4 hours to realize I had simply forgotten to unsubscribe from the heartbeat listener. Classic rookie mistake, right? Anyway, after drinking two cups of cold coffee and swearing at my terminal, everything clicked into place. The fix was literally two lines of code in the cleanup hook. I'm writing this quick post so nobody else loses their entire afternoon over something this silly! Don't repeat my mistakes.`,
 
@@ -18,137 +12,212 @@ So if your app is drowning in boolean flags like isLoading and isError, give sta
   robot: `In today's fast-paced digital landscape, artificial intelligence plays a pivotal role in reshaping traditional enterprise workflows. It is important to note that machine learning stands as a testament to technological innovation, offering a plethora of multifaceted solutions across diverse sectors.
 Furthermore, forward-thinking organizations must delve into cutting-edge paradigms to foster sustainable innovation and operational excellence. Harnessing the power of automated intelligence unlocks unprecedented opportunities — creating a rich tapestry of data-driven capabilities.
 Additionally, modern enterprises are poised to revolutionize customer engagement by adopting holistic generative frameworks. Firstly, accelerating deployment cycles through automated pipelines; secondly, enhancing predictive telemetry; thirdly, fostering cross-functional synergy.
-In conclusion, navigating the complexities of the modern technological era requires an unwavering commitment to continuous advancement. Embracing this revolutionary journey is of paramount importance for long-term strategic success.`
+In conclusion, navigating the complexities of the modern technological era requires an unwavering commitment to continuous advancement. Embracing this revolutionary journey is of paramount importance for long-term strategic success.`,
 };
 
 let liveTabId = null;
 let requestId = 0;
-
-// DOM Elements
-const popupShell = document.getElementById('popupShell');
-const domainText = document.getElementById('domainText');
-const wordsText = document.getElementById('wordsText');
-const btnRescan = document.getElementById('btnRescan');
-const btnToggleManual = document.getElementById('btnToggleManual');
-const manualDrawer = document.getElementById('manualDrawer');
-const customTextInput = document.getElementById('customTextInput');
-const btnAnalyzeCustom = document.getElementById('btnAnalyzeCustom');
-const btnRestoreLive = document.getElementById('btnRestoreLive');
-
-const slotHuman = document.getElementById('slotHuman');
-const slotMixed = document.getElementById('slotMixed');
-const slotRobot = document.getElementById('slotRobot');
-const trackFill = document.getElementById('trackFill');
-const trackDot = document.getElementById('trackDot');
-
-const verdictText = document.getElementById('verdictText');
-const subverdictText = document.getElementById('subverdictText');
-
-const barBurstiness = document.getElementById('barBurstiness');
-const valBurstiness = document.getElementById('valBurstiness');
-const barCliches = document.getElementById('barCliches');
-const valCliches = document.getElementById('valCliches');
-const barLexical = document.getElementById('barLexical');
-const valLexical = document.getElementById('valLexical');
-const barFormality = document.getElementById('barFormality');
-const valFormality = document.getElementById('valFormality');
-const barStructure = document.getElementById('barStructure');
-const valStructure = document.getElementById('valStructure');
-const barOpeners = document.getElementById('barOpeners');
-const valOpeners = document.getElementById('valOpeners');
-
-/**
- * Updates all visual elements with the analysis result.
- */
-function renderAnalysis(data) {
-  popupShell.classList.toggle('unavailable', !data || data.wordCount < 20);
-  if (!data || data.wordCount < 20) {
-    for (const slot of [slotHuman, slotMixed, slotRobot]) slot.classList.remove('active');
-    domainText.textContent = data?.domain || 'Current Page';
-    domainText.title = domainText.textContent;
-    wordsText.textContent = data ? `${data.wordCount} words` : '';
-    verdictText.textContent = data ? 'Insufficient text to analyze.' : 'Unable to analyze this page.';
-    subverdictText.textContent = data ? 'At least 20 words are required.' : 'Try Rescan or evaluate custom text.';
+const $ = (id) => document.getElementById(id);
+let manual = false;
+const labels = { human: 'Journal', mixed: 'Blog', robot: 'Report' };
+function renderAnalysis(data, state = 'error') {
+  const good = data?.wordCount >= 20;
+  $('returnText')?.remove();
+  $('signals').replaceChildren();
+  $('signals').scrollTop = 0;
+  $('source').textContent = $('source').title = data?.domain || 'Current page';
+  $('words').textContent = data
+    ? data.wordCount.toLocaleString() + ' words'
+    : '';
+  $('again').hidden =
+    manual ||
+    (!data && state === 'error') ||
+    state === 'blocked' ||
+    state === 'loading';
+  if (!good) {
+    const [title, info] = data
+      ? [
+          'Too little text',
+          'This check needs at least 20 words. Try a longer page or paste a passage.',
+        ]
+      : state === 'blocked'
+        ? [
+            'Restricted page',
+            'Chrome restricts access to this page. Paste a passage to check it here.',
+          ]
+        : state === 'loading'
+          ? ['Reading page…', 'Checking six writing patterns locally.']
+          : [
+              'Couldn’t read this page',
+              'Try scanning again or paste a passage.',
+            ];
+    $('result').innerHTML =
+      '<div class="empty"><h1>' + title + '</h1><p>' + info + '</p></div>';
+    if (state === 'error' && !data) {
+      const retry = document.createElement('button');
+      retry.textContent = 'Try again';
+      retry.onclick = () => loadActiveTabAnalysis(true);
+      $('result').append(retry);
+    }
     return;
   }
-
-  const score = Math.max(0, Math.min(100, data.score || 0));
-  const category = data.category || 'human';
-
-  // Update theme colors
-  const accent = data.accentColor || (category === 'human' ? '#2E9E5B' : category === 'mixed' ? '#D89A2C' : '#C2482C');
-  const accentBg = data.accentBg || (category === 'human' ? '#E4F5EA' : category === 'mixed' ? '#FBF0DB' : '#FBE6E0');
-
-  popupShell.style.setProperty('--accent', accent);
-  popupShell.style.setProperty('--accent-bg', accentBg);
-
-  // Update Header
-  domainText.textContent = data.domain || 'Current Page';
-  domainText.title = data.domain || '';
-  wordsText.textContent = `${(data.wordCount || 0).toLocaleString()} words`;
-
-  // Update Active Icon Slot
-  slotHuman.classList.toggle('active', category === 'human');
-  slotMixed.classList.toggle('active', category === 'mixed');
-  slotRobot.classList.toggle('active', category === 'robot');
-
-  // Update Slider & Dot
-  trackFill.style.width = `${score}%`;
-  trackDot.style.left = `${score}%`;
-
-  // Update Verdict
-  if (category === 'human') {
-    verdictText.innerHTML = `Likely <span class="pct" id="verdictHighlight">human-written</span> <span class="score-pill" id="scorePill">${score}%</span>`;
-  } else if (category === 'mixed') {
-    verdictText.innerHTML = `Looks <span class="pct" id="verdictHighlight">human-edited AI</span> <span class="score-pill" id="scorePill">${score}%</span>`;
-  } else {
-    verdictText.innerHTML = `Likely <span class="pct" id="verdictHighlight">AI-generated</span> <span class="score-pill" id="scorePill">${score}%</span>`;
+  const s = Math.min(100, Math.max(0, Number(data.score) || 0));
+  const arr = data.details?.lengths?.length ? data.details.lengths : [1];
+  const peak = arr.reduce((a, b) => Math.max(a, b), 1);
+  const level =
+    s <= 35
+      ? 'Few AI patterns'
+      : s <= 65
+        ? 'Mixed patterns'
+        : 'Many AI patterns';
+  $('result').innerHTML =
+    '<div class="hero"><div class="score">' +
+    s +
+    '<small>/ 100</small></div><div><div class="eyebrow">AI writing score</div><h1>' +
+    level +
+    '</h1></div></div><div class="ruler" role="img" aria-label="Bar height reflects sentence length. Color shows the score." title="Height shows sentence length. Color shows the score.">' +
+    Array.from({ length: 75 }, (_, i) => {
+      const t = ((i + 0.5) / 75) * arr.length;
+      const length = arr[Math.floor(t)] || 0;
+      const h = 6 + 54 * (length / peak) * Math.sin(Math.PI * (t % 1));
+      const x = ((i + 0.5) / 75) * 100;
+      return (
+        '<i style="height:' +
+        h +
+        'px" class="' +
+        (x > s ? '' : x < 35 ? 'lit' : x < 65 ? 'warm' : 'hot') +
+        '"></i>'
+      );
+    }).join('') +
+    '<b style="left:' +
+    s +
+    '%"></b></div><div class="scale" aria-hidden="true"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div><p>Writing patterns alone can’t prove authorship.</p>';
+  const d = data.details || {};
+  const phrases = (d.topCliches || [])
+    .map((m) => '“' + m.phrase + '”')
+    .join(', ');
+  const rows = [
+    [
+      'cliches',
+      'Stock phrases',
+      36,
+      'Frequent clichés and buzzwords raise the score.' +
+        (phrases ? ' Matches include ' + phrases + '.' : ''),
+    ],
+    [
+      'burstiness',
+      'Sentence uniformity',
+      26,
+      'Sentences of similar length score higher. Fewer than three sentences get a default of 35%.',
+    ],
+    [
+      'formality',
+      'Formality',
+      12,
+      'Fewer contractions and conversational markers raise this signal.',
+    ],
+    [
+      'lexical',
+      'Repeated words',
+      10,
+      'A smaller share of unique words in nearby sentences raises this signal.',
+    ],
+    [
+      'openers',
+      'Paragraph openings',
+      10,
+      'More paragraphs starting with transitions such as “Furthermore” raise this signal.',
+    ],
+    [
+      'structure',
+      'List and dash use',
+      6,
+      'Dashes, bullets and ordered phrases like “firstly” raise this signal. Below 30 words the default is 15%.',
+    ],
+  ];
+  $('signals').innerHTML =
+    '<div class="heading"><span>Writing signals</span><span>Strength</span></div>';
+  for (const [key, name, w, desc] of rows) {
+    const v = data.breakdown[key],
+      row = document.createElement('details');
+    row.name = 'signal';
+    row.innerHTML =
+      '<summary>' +
+      name +
+      '<span class="bar"><i style="width:' +
+      v +
+      '%"></i></span><em>' +
+      v +
+      '%</em></summary><p></p>';
+    row.querySelector('p').textContent =
+      desc +
+      ' Weight ' +
+      w +
+      '% · About ' +
+      ((v * w) / 100).toFixed(1) +
+      ' points out of 100.';
+    row.ontoggle = () => {
+      if (row.open) row.scrollIntoView({ block: 'nearest' });
+    };
+    $('signals').append(row);
   }
-
-  subverdictText.textContent = data.subverdict || '';
-
-  // Update Breakdown Bars
-  const breakdown = data.breakdown || { burstiness: 0, cliches: 0, lexical: 0, formality: 0, structure: 0, openers: 0 };
-
-  barBurstiness.style.width = `${breakdown.burstiness}%`;
-  valBurstiness.textContent = `${breakdown.burstiness}%`;
-
-  barCliches.style.width = `${breakdown.cliches}%`;
-  valCliches.textContent = `${breakdown.cliches}%`;
-
-  barLexical.style.width = `${breakdown.lexical}%`;
-  valLexical.textContent = `${breakdown.lexical}%`;
-
-  barFormality.style.width = `${breakdown.formality}%`;
-  valFormality.textContent = `${breakdown.formality}%`;
-
-  barStructure.style.width = `${breakdown.structure}%`;
-  valStructure.textContent = `${breakdown.structure}%`;
-  barOpeners.style.width = `${breakdown.openers ?? 0}%`;
-  valOpeners.textContent = `${breakdown.openers ?? 0}%`;
+}
+function edit() {
+  ++requestId;
+  liveTabId = null;
+  manual = true;
+  $('editor').hidden = false;
+  $('reading').hidden = true;
+  $('mode').textContent = 'Back to page';
+  update();
+  $('draft').focus();
+}
+function update() {
+  const n = tokenize($('draft').value).words.length;
+  $('count').textContent = n + ' words' + (n < 20 ? ' · 20 minimum' : '');
+  $('check').disabled = n < 20;
+}
+$('draft').oninput = update;
+$('mode').onclick = () => (manual ? loadActiveTabAnalysis() : edit());
+$('again').onclick = () => loadActiveTabAnalysis(true);
+function showText(text, label, sample = false) {
+  $('editor').hidden = true;
+  $('reading').hidden = false;
+  renderAnalysis(analyzeText(text, label));
+  const btn = document.createElement('button');
+  btn.textContent = sample ? 'Return to my text' : 'Edit text';
+  btn.onclick = edit;
+  $('again').after(btn);
+  btn.id = 'returnText';
+  $('mode').focus();
 }
 
-/**
- * Fetches page analysis from current active tab.
- */
+$('check').onclick = () => showText($('draft').value, 'Pasted text');
+// Keep the textarea and its undo history intact while inspecting examples.
+for (const btn of document.querySelectorAll('[data-key]')) {
+  const key = btn.dataset.key;
+  btn.onclick = () =>
+    showText(SAMPLE_TEXTS[key], labels[key] + ' example', true);
+}
 async function loadActiveTabAnalysis(force = false) {
   const id = ++requestId;
   liveTabId = null;
-  popupShell.classList.add('unavailable');
-  verdictText.textContent = '';
-  subverdictText.textContent = '';
-  domainText.textContent = 'Scanning...';
-  wordsText.textContent = '...';
-
+  manual = false;
+  $('editor').hidden = true;
+  $('reading').hidden = false;
+  $('mode').textContent = 'Paste text';
+  renderAnalysis(null, 'loading');
   try {
-    if (typeof chrome === 'undefined' || !chrome.tabs) {
-      // Fallback for standalone preview
-      const demoResult = analyzeText(SAMPLE_TEXTS.human, 'journal.samwrites.dev');
-      renderAnalysis(demoResult);
+    if (!globalThis.chrome?.tabs) {
+      if (force) await new Promise((resolve) => setTimeout(resolve, 400));
+      if (id === requestId)
+        renderAnalysis(analyzeText(SAMPLE_TEXTS.mixed, 'Blog example'));
       return;
     }
-
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    const [tab] = await chrome.tabs.query({
+      active: true,
+      currentWindow: true,
+    });
     if (id !== requestId) return;
     if (!tab || !tab.id) {
       renderAnalysis(null);
@@ -166,17 +235,22 @@ async function loadActiveTabAnalysis(force = false) {
     }
 
     // Check if this is a chrome:// or edge:// internal page
-    if (tab.url && (tab.url.startsWith('chrome://') || tab.url.startsWith('edge://') || tab.url.startsWith('chrome-extension://'))) {
-      renderAnalysis(null);
-      domainText.textContent = urlDomain || 'Browser Internal';
-      manualDrawer.classList.add('open');
+    if (
+      tab.url &&
+      (tab.url.startsWith('chrome://') ||
+        tab.url.startsWith('edge://') ||
+        tab.url.startsWith('chrome-extension://'))
+    ) {
+      renderAnalysis(null, 'blocked');
       return;
     }
 
     liveTabId = tab.id;
     // Try messaging the content script
     try {
-      const response = await chrome.tabs.sendMessage(tab.id, { type: force ? 'RESCAN_PAGE' : 'GET_PAGE_ANALYSIS' });
+      const response = await chrome.tabs.sendMessage(tab.id, {
+        type: force ? 'RESCAN_PAGE' : 'GET_PAGE_ANALYSIS',
+      });
       if (id !== requestId) return;
       if (response) {
         renderAnalysis(response.result);
@@ -189,7 +263,11 @@ async function loadActiveTabAnalysis(force = false) {
     if (id !== requestId) return;
     // Without a content script the popup must also update or clear the badge.
     const scanId = crypto.randomUUID();
-    await chrome.runtime.sendMessage({ type: 'BEGIN_FALLBACK', tabId: tab.id, scanId });
+    await chrome.runtime.sendMessage({
+      type: 'BEGIN_FALLBACK',
+      tabId: tab.id,
+      scanId,
+    });
     if (id !== requestId) return;
     let analysis = null;
     // Programmatic script injection fallback
@@ -200,9 +278,9 @@ async function loadActiveTabAnalysis(force = false) {
           const ignore = 'script, style, noscript, nav, footer, header, svg';
           const clone = document.body ? document.body.cloneNode(true) : null;
           if (!clone) return '';
-          clone.querySelectorAll(ignore).forEach(el => el.remove());
+          clone.querySelectorAll(ignore).forEach((el) => el.remove());
           return clone.innerText || '';
-        }
+        },
       });
 
       if (id !== requestId) return;
@@ -216,7 +294,10 @@ async function loadActiveTabAnalysis(force = false) {
 
     if (id !== requestId) return;
     const reply = await chrome.runtime.sendMessage({
-      type: 'PAGE_ANALYZED', tabId: tab.id, scanId, result: analysis
+      type: 'PAGE_ANALYZED',
+      tabId: tab.id,
+      scanId,
+      result: analysis,
     });
     if (id === requestId) renderAnalysis(reply?.success ? analysis : null);
   } catch (err) {
@@ -228,84 +309,25 @@ async function loadActiveTabAnalysis(force = false) {
 // Keep an open popup in sync without overwriting explicit manual results.
 if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
   chrome.tabs?.onUpdated?.addListener((tabId, change) => {
-    if (tabId !== liveTabId || (change.status !== 'loading' && !change.url)) return;
+    if (tabId !== liveTabId || (change.status !== 'loading' && !change.url))
+      return;
     ++requestId;
-    renderAnalysis(null);
+    renderAnalysis(null, 'loading');
   });
 
   chrome.runtime.onMessage.addListener((message, sender) => {
-    if (liveTabId === null || sender.tab?.id !== liveTabId || message.type !== 'PAGE_ANALYZED') return;
-    if (sender.documentLifecycle && sender.documentLifecycle !== 'active') return;
+    if (
+      liveTabId === null ||
+      sender.tab?.id !== liveTabId ||
+      message.type !== 'PAGE_ANALYZED'
+    )
+      return;
+    if (sender.documentLifecycle && sender.documentLifecycle !== 'active')
+      return;
     if (sender.url && sender.tab.url && sender.url !== sender.tab.url) return;
     ++requestId;
     renderAnalysis(message.result);
   });
 }
 
-function renderManual(result) {
-  liveTabId = null;
-  ++requestId;
-  renderAnalysis(result);
-}
-
-// Event Listeners
-btnRescan.addEventListener('click', async () => {
-  btnRescan.style.transform = 'rotate(180deg)';
-  setTimeout(() => { btnRescan.style.transform = 'none'; }, 300);
-
-  await loadActiveTabAnalysis(true);
-});
-
-btnToggleManual.addEventListener('click', () => {
-  manualDrawer.classList.toggle('open');
-});
-
-// Preset sample buttons
-document.querySelectorAll('.preset-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    const sampleKey = btn.getAttribute('data-sample');
-    const text = SAMPLE_TEXTS[sampleKey];
-    if (text) {
-      customTextInput.value = text;
-      const domains = {
-        human: 'journal.samwrites.dev',
-        mixed: 'producthub.io/blog',
-        robot: 'techinsights-daily.com'
-      };
-      const result = analyzeText(text, domains[sampleKey] || 'sample.dev');
-      renderManual(result);
-    }
-  });
-});
-
-btnAnalyzeCustom.addEventListener('click', () => {
-  const text = customTextInput.value.trim();
-  renderManual(analyzeText(text, 'custom-input'));
-});
-
-btnRestoreLive.addEventListener('click', () => {
-  manualDrawer.classList.remove('open');
-  loadActiveTabAnalysis(true);
-});
-
-// Slot interactive preview
-[slotHuman, slotMixed, slotRobot].forEach(slot => {
-  slot.addEventListener('click', () => {
-    const slotType = slot.getAttribute('data-slot');
-    const sample = SAMPLE_TEXTS[slotType];
-    if (sample) {
-      const domains = {
-        human: 'journal.samwrites.dev',
-        mixed: 'producthub.io/blog',
-        robot: 'techinsights-daily.com'
-      };
-      const result = analyzeText(sample, domains[slotType]);
-      renderManual(result);
-    }
-  });
-});
-
-// Initialize on DOM load
-document.addEventListener('DOMContentLoaded', () => {
-  loadActiveTabAnalysis();
-});
+window.addEventListener('DOMContentLoaded', () => loadActiveTabAnalysis());
