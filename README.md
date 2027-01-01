@@ -85,7 +85,7 @@ node test/test-analyzer.js
 ```bash
 node scripts/serve.js
 ```
-Open `http://localhost:3456/test/test-page.html` in your browser to test live DOM extraction and the popup simulator across 3 benchmark articles.
+Open `http://localhost:3456/test/test-page.html` in your browser to test live DOM extraction and the actual popup in a local demo across 3 benchmark articles.
 
 ---
 
@@ -105,8 +105,8 @@ ai-o-meter/
 │   └── background.js          # Service worker: manages toolbar badge text and colors
 ├── popup/
 │   ├── popup.html             # Spectrum × Fingerprint popup (376px)
-│   ├── popup.css              # Custom styling with Space Grotesk & Inter typography
-│   └── popup.js               # Popup controller & manual evaluation drawer
+│   ├── popup.css              # Dark theme and waveform layout
+│   └── popup.js               # Popup controller & draft handling
 ├── test/
 │   ├── test-page.html         # Interactive test harness with 3 benchmark articles
 │   └── test-analyzer.js       # Node.js automated verification suite
@@ -124,8 +124,14 @@ ai-o-meter/
 
 MIT License. Free for open-source and personal use.
 
+### Store screenshots
+
+![Spectrum popup with the blog example](store-assets/screenshot-2-mixed.png)
+
+Run `python scripts/generate-store-assets.py` with Python Playwright and Chromium installed. It renders the three sample articles through the local demo and exports three 1280×800 screenshots and both promotional tiles into `store-assets/`. Run `node scripts/package.js` to build the extension ZIP in `dist/`.
+
 ### Popup regression checks
 
-Run `node test/test-analyzer.js` and `node test/test-tab-state.js`. With Python Playwright and Chromium installed, run `python test/test-popup.py` for keyboard, navigation and draft handling checks using simulated Chrome tab events. The older store and demo fixtures use their own legacy stylesheet.
+Run `node test/test-analyzer.js` and `node test/test-tab-state.js`. With Python Playwright and Chromium installed, run `python test/test-popup.py` for keyboard, navigation and draft handling checks using simulated Chrome tab events.
 
 To regenerate the toolbar images from `icons/mark.svg`, install the development dependency with `npm install --no-save --package-lock=false @resvg/resvg-js@2.6.2` and run `node scripts/generate-icons.js`. The distributed extension needs no npm packages.

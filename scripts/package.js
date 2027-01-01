@@ -46,6 +46,7 @@ const PRODUCTION_FILES = [
   'content/content.js',
   'popup/popup.html',
   'popup/popup.css',
+  'popup/samples.js',
   'popup/popup.js'
 ];
 
