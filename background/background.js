@@ -5,9 +5,9 @@
 
 // Colors for badges matching the design system
 const BADGE_COLORS = {
-  human: '#2E9E5B',  // Green
-  mixed: '#D89A2C',  // Amber
-  robot: '#C2482C'   // Coral/Red
+  human: '#256747',  // Green
+  mixed: '#875719',  // Amber
+  robot: '#AC331D'   // Coral/Red
 };
 
 // Keep async badge and storage writes in scan order for each tab.
@@ -26,7 +26,7 @@ function updateTab(tabId, result) {
       return;
     }
     await chrome.storage.session.set({ [`tab_${tabId}`]: result });
-    await chrome.action.setBadgeText({ tabId, text: `${result.score}%` });
+    await chrome.action.setBadgeText({ tabId, text: String(result.score) });
     await chrome.action.setBadgeBackgroundColor({ tabId, color: BADGE_COLORS[result.category] || '#777777' });
     await chrome.action.setBadgeTextColor({ tabId, color: '#FFFFFF' });
   }).catch(err => console.error('Error updating badge:', err)).finally(() => {

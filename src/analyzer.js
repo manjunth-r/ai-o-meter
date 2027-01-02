@@ -443,6 +443,11 @@ function analyzeText(rawText, domain = '') {
       openers: Math.round(openers.score * 100)
     },
     details: {
+      // Bound the waveform data sent to the popup, even on long articles.
+      lengths: Array.from({ length: Math.min(15, sentences.length) }, (_, i) => {
+        const index = Math.floor(i * sentences.length / Math.min(15, sentences.length));
+        return sentences[index].split(/\s+/).length;
+      }),
       burstinessStdev: burstiness.stdev,
       clicheMatches: cliches.matchCount,
       topCliches: cliches.topMatches,

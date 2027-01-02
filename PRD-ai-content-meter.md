@@ -85,14 +85,14 @@ score = clamp(
 
 ### 6.1 Popup
 
-- Fixed-width popup (~340px), single dominant visual, one line of plain-language verdict, optional signal breakdown below a divider.
-- **Leading concept:** icon spectrum — three anchor icons (Human / Mixed / Robot), the applicable one highlighted and scaled up, a dot indicator sliding along a track to the precise score. Final visual direction still open; see linked concept files.
-- Verdict copy always framed as likelihood, not fact (e.g. "Likely AI-generated," not "This is AI-generated") to avoid overclaiming given heuristic-only detection.
-- Sub-line gives a one-sentence *why* (top contributing signal(s)), not just the score.
+- The 376px popup displays the AI Level mark and a 0–100 writing pattern score.
+- Spectrum × Fingerprint samples up to 15 sentence lengths for the waveform. A marker shows the score.
+- The score bands are few AI patterns (0–35), mixed patterns (36–65) and many AI patterns (66–100). Authorship remains uncertain.
+- Six expandable rows explain the signals and their weights. Examples preserve the current draft until the popup closes.
 
 ### 6.2 Toolbar icon
 
-- Badge or icon tint reflects current page's score at a glance without opening the popup (color scale: green → amber → red).
+- The toolbar badge displays the numeric score with green, amber or red backgrounds.
 
 ### 6.3 In-page (stretch, not v1)
 
@@ -112,10 +112,7 @@ score = clamp(
 
 ## 9. Open questions
 
-- Final popup visual direction (icon spectrum vs. other explored concepts).
 - Exact cliché-phrase dictionary contents and how it's kept current over time.
-- Threshold boundaries for Human / Mixed / Robot icon categories (e.g. 0–33 / 34–66 / 67–100, or calibrated cutoffs).
-- Whether toolbar badge shows a number or just a color, given limited badge space.
 
 ## 10. Milestones
 
