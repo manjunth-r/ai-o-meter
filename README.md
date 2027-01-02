@@ -126,9 +126,9 @@ MIT License. Free for open-source and personal use.
 
 ### Store screenshots
 
-![Spectrum popup with the blog example](store-assets/screenshot-2-mixed.png)
+![Spectrum popup with the blog example](store-assets/screenshot-1-read.png)
 
-Run `python scripts/generate-store-assets.py` with Python Playwright and Chromium installed. It renders the three sample articles through the local demo and exports three 1280×800 screenshots and both promotional tiles into `store-assets/`. Run `node scripts/package.js` to build the extension ZIP in `dist/`.
+Run `python scripts/generate-store-assets.py` with Python Playwright and Chromium installed. It renders the article, expanded signal, draft and example views through the local demo and exports four 1280×800 screenshots and both promotional tiles into `store-assets/`. Run `node scripts/package.js` to build the extension ZIP in `dist/`.
 
 ### Popup regression checks
 

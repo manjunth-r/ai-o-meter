@@ -1,52 +1,44 @@
 # Chrome Web Store Listing — AI-o-Meter
 
-> Last Updated: 2026-08-22
-
 ## Store Listing
 
-**Extension Name** [REQUIRED]
+**Extension Name**
+
 AI-o-Meter
 
-**Short Description** [REQUIRED]
-<!-- Max 132 characters -->
-Explore six writing patterns on any article with a local score, a sentence rhythm waveform and an interactive breakdown.
+**Short Description**
 
-**Detailed Description** [REQUIRED]
-<!-- Max 16,000 characters -->
-AI-o-Meter checks six writing patterns on web pages or pasted text. Its 0–100 score cannot prove authorship or tell you what percentage of the text came from AI.
+Spot AI writing patterns in articles and drafts. Explore six signals in Chrome without uploading your text.
 
-Analysis runs locally in your browser. Expand a signal to see how it affects the score.
+**Detailed Description**
 
-Key Features:
-- Spectrum × Fingerprint displays sentence lengths as a waveform. The marker and colored bars show the overall score.
-- 6-Signal Transparent Breakdown:
-  1. Burstiness: Analyzes sentence-length variation and natural writing rhythm.
-  2. AI Cliché & Buzzword Density: Matches against a curated dictionary of 180+ overused LLM patterns ("delve into", "rich tapestry", "testament to", etc.).
-  3. Vocabulary Diversity: Computes rolling Type-Token Ratio (TTR) to detect flat repetition.
-  4. Structural Tells: Evaluates em-dash frequency, formulaic enumeration ("Firstly / Secondly"), and bullet patterns.
-  5. Formality & Contraction Ratio: Distinguishes natural conversational contractions from stiff uncontracted prose.
-  6. Transitional Opener Repetition: Detects repetitive paragraph starter tics ("Furthermore,", "Moreover,").
-- The toolbar badge displays the current score on supported pages.
-- Check your draft or try three examples. Return to your draft while the popup stays open.
-- 100% Client-Side & Private: Your reading and browsing text never leaves your device. No backend servers, no analytics, no external API calls.
+Does an article sound formulaic? Curious why a draft feels repetitive? AI-o-Meter shows which writing patterns stand out and how they contribute to a score from 0 to 100.
 
-How to Use:
-1. Pin the AI-o-Meter icon to your Chrome toolbar.
-2. Browse to any article, blog post, or documentation page.
-3. Check the toolbar badge for an instant score estimate.
-4. Open the popup to inspect the score and expand any of the six writing signals.
+Check an article as you read
+Pin AI-o-Meter to your Chrome toolbar. On supported pages, the badge shows the score automatically. Click the icon to see the breakdown. Taller waves represent longer sentences, and the marker shows the overall score.
 
-Privacy & Trust:
-AI-o-Meter processes all content on-device. No text, URLs, or browsing habits are ever collected, stored remotely, or transmitted.
+See what raised the score
+Expand Stock phrases to see matches such as “delve into” and how many points the signal contributed. You can also explore sentence uniformity, formality, repeated words, paragraph openings, and the use of lists and dashes.
 
-Support & Feedback:
-Open an issue or submit suggestions at https://github.com/manjunth-r/ai-o-meter/issues
+Review a draft privately
+Choose Paste text, enter at least 20 words, then select Check text. Try the Journal, Blog or Report example and choose Return to my text to resume your draft. Closing the popup clears the draft, so keep your original copy.
+
+How to read the result
+A score of 62 means the passage shows a mix of patterns. It does not mean AI wrote 62% of the text. People and AI can use the same phrases and sentence structures. Use the score as a prompt to read more closely. It cannot establish authorship or misconduct.
+
+The checks are designed for English. Short passages, formal documents and writing in other languages can give misleading results.
+
+What stays on your device
+AI-o-Meter needs site access to read supported pages and update the badge as you browse. Chrome runs the checks locally and temporarily caches page results for the tab. No account, text uploads or analytics.
+
+Support and feedback
+https://github.com/manjunth-r/ai-o-meter/issues
 
 **Category** [REQUIRED]
 Productivity
 
 **Single Purpose** [REQUIRED]
-Analyzes webpage text on-device to estimate AI content likelihood and displays an explanatory heuristic breakdown.
+Analyzes English writing patterns in web pages and pasted text on-device and explains a six-signal score.
 
 **Primary Language** [REQUIRED]
 English
@@ -60,13 +52,27 @@ English
 | Store Icon [REQUIRED] | 128×128 PNG | ✅ Ready | `icons/icon-128.png` |
 | Extension Icon 48 | 48×48 PNG | ✅ Ready | `icons/icon-48.png` |
 | Extension Icon 16 | 16×16 PNG | ✅ Ready | `icons/icon-16.png` |
-| Screenshot 1 [REQUIRED] | 1280×800 PNG | ✅ Ready | `store-assets/screenshot-1-human.png` |
-| Screenshot 2 [RECOMMENDED] | 1280×800 PNG | ✅ Ready | `store-assets/screenshot-2-mixed.png` |
-| Screenshot 3 [RECOMMENDED] | 1280×800 PNG | ✅ Ready | `store-assets/screenshot-3-ai.png` |
+| Screenshot 1 [REQUIRED] | 1280×800 PNG | ✅ Ready | `store-assets/screenshot-1-read.png` |
+| Screenshot 2 [RECOMMENDED] | 1280×800 PNG | ✅ Ready | `store-assets/screenshot-2-signals.png` |
+| Screenshot 3 [RECOMMENDED] | 1280×800 PNG | ✅ Ready | `store-assets/screenshot-3-draft.png` |
+| Screenshot 4 | 1280×800 PNG | ✅ Ready | `store-assets/screenshot-4-examples.png` |
 | Small Promo Tile [RECOMMENDED] | 440×280 PNG | ✅ Ready | `store-assets/small-promo-tile.png` |
 | Marquee Promo Tile | 1400×560 PNG | ✅ Ready | `store-assets/marquee-promo-tile.png` |
 
 ---
+
+## Audience and screenshot order (internal)
+
+These are product-based audience hypotheses. Validate them with store conversion data and user interviews when available.
+
+| Audience | What they need to decide | Screenshot |
+|---|---|---|
+| Readers of blogs, news and research summaries | Can I check an article without leaving the page? What does the number mean? | 1. Article score and its limits |
+| Editors and content reviewers | Which phrases or patterns deserve a closer read? | 2. Expanded stock phrases with actual matches |
+| Writers working on unpublished drafts | Will my text be uploaded? How do I check a passage? | 3. Local draft review and minimum length |
+| First-time users and educators demonstrating writing style | Can I explore an example without losing my work? | 4. Journal example with draft recovery |
+
+Lead with reading because automatic page scoring requires the least setup. Show the explanation before the editor so readers can interpret a score before applying it to their own work. Avoid positioning the tool for grading, hiring or misconduct decisions.
 
 ## Permissions Justification
 
@@ -149,11 +155,11 @@ https://github.com/manjunth-r/ai-o-meter/blob/main/PRIVACY.md
 3. **Fill Out Store Listing:**
    - Copy the **Title**, **Short Description**, and **Detailed Description** from Section 1 above.
    - Upload icon (`icons/icon-128.png`).
-   - Upload the three 1280×800 screenshots from `store-assets/`.
+   - Upload the four 1280×800 screenshots from `store-assets/`.
    - Select Category: **Productivity**.
 
 4. **Privacy Tab:**
-   - Set Single Purpose to: `Analyzes webpage text on-device to estimate AI content likelihood and displays an explanatory heuristic breakdown.`
+   - Set Single Purpose to: `Analyzes English writing patterns in web pages and pasted text on-device and explains a six-signal score.`
    - Paste the Permissions Justifications from the table above for `activeTab`, `tabs`, `storage`, `scripting`, and `<all_urls>`.
    - Set Data collection to **No** (all checkboxes cleared, all 3 certification boxes checked).
    - Provide Privacy Policy URL: `https://github.com/manjunth-r/ai-o-meter/blob/main/PRIVACY.md`.

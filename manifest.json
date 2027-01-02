@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "AI-o-Meter",
   "version": "1.1.0",
-  "description": "Real-time, 100% client-side AI content likelihood meter with a transparent per-signal breakdown.",
+  "description": "Spot AI writing patterns in articles and drafts. Explore six signals in Chrome without uploading your text.",
   "icons": {
     "16": "icons/icon-16.png",
     "48": "icons/icon-48.png",
